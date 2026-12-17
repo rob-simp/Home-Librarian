@@ -1,0 +1,9 @@
+{
+  "id": "book-shelf",
+  "name": "Book Shelf",
+  "version": "0.0.5",
+  "minAppVersion": "1.5.0",
+  "description": "Track books you own, read, want to read, and are reading. Search by title, author or ISBN and browse them on shelves as covers or spines.",
+  "author": "You",
+  "isDesktopOnly": false
+}
