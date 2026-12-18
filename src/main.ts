@@ -53,11 +53,11 @@ export default class BookShelfPlugin extends Plugin {
     const existing = this.app.workspace.getLeavesOfType(VIEW_TYPE)[0];
     const leaf = existing ?? this.app.workspace.getLeaf("tab");
     if (!existing) await leaf.setViewState({ type: VIEW_TYPE, active: true });
-    this.app.workspace.revealLeaf(leaf);
+    await this.app.workspace.revealLeaf(leaf);
   }
 
   async loadSettings() {
-    const data = await this.loadData();
+    const data = (await this.loadData()) as Partial<Settings> | null;
     this.settings = Object.assign({}, DEFAULT_SETTINGS, data);
     this.settings.shelfNames = [...(data?.shelfNames ?? [])];
 

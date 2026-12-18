@@ -4,7 +4,24 @@ import { normalizeImage } from "./images";
 import { today } from "./log";
 
 const yq = (v: unknown) => JSON.stringify(v); // JSON strings/arrays are valid YAML
-const safeName = (s: string) => s.replace(/[\\/:*?"<>|#^\[\]]/g, "").replace(/\s+/g, " ").trim().slice(0, 100);
+
+/** Note properties as Obsidian hands them over: values are unknown until checked. */
+type FM = Record<string, unknown>;
+const asString = (v: unknown): string | undefined => {
+  if (typeof v === "string") return v === "" ? undefined : v;
+  if (typeof v === "number" && Number.isFinite(v)) return String(v);
+  return undefined;
+};
+const asNumber = (v: unknown): number | undefined => {
+  const n = typeof v === "number" ? v : typeof v === "string" && v.trim() !== "" ? Number(v) : NaN;
+  return Number.isFinite(n) ? n : undefined;
+};
+const strs = (v: unknown): string[] => {
+  if (Array.isArray(v)) return v.filter((x): x is string | number => typeof x === "string" || typeof x === "number").map(String);
+  const one = asString(v);
+  return one ? [one] : [];
+};
+const safeName = (s: string) => s.replace(/[\\/:*?"<>|#^[\]]/g, "").replace(/\s+/g, " ").trim().slice(0, 100);
 const FRONTMATTER = /^---\r?\n[\s\S]*?\r?\n---\r?\n/;
 
 export interface ImportExtra {
@@ -42,36 +59,35 @@ export class BookStore {
 
   /** Reads one note as a Book, or null if it isn't a book note. */
   getBook(file: TFile): Book | null {
-    const fm = this.app.metadataCache.getFileCache(file)?.frontmatter;
+    const fm = this.app.metadataCache.getFileCache(file)?.frontmatter as FM | undefined;
     if (!fm || fm.type !== "book") return null;
-    const strs = (v: unknown) => (Array.isArray(v) ? v.map(String) : v ? [String(v)] : []);
     return {
       file,
-      title: String(fm.title ?? file.basename),
+      title: asString(fm.title) ?? file.basename,
       authors: strs(fm.authors),
-      isbn: fm.isbn ? String(fm.isbn) : undefined,
-      pages: Number(fm.pages) || undefined,
-      year: Number(fm.year) || undefined,
+      isbn: asString(fm.isbn),
+      pages: asNumber(fm.pages) || undefined,
+      year: asNumber(fm.year) || undefined,
       status: normalizeStatus(fm.status),
       owned: fm.owned === true,
-      rating: Number(fm.rating) || undefined,
-      cover: fm.cover ? String(fm.cover) : undefined,
-      spineColor: fm.spine_color ? String(fm.spine_color) : undefined,
-      summary: fm.summary ? String(fm.summary) : undefined,
+      rating: asNumber(fm.rating) || undefined,
+      cover: asString(fm.cover),
+      spineColor: asString(fm.spine_color),
+      summary: asString(fm.summary),
       genres: strs(fm.genres),
-      currentPage: Number(fm.current_page) || undefined,
-      authorBio: fm.author_bio ? String(fm.author_bio) : undefined,
-      authorPhoto: fm.author_photo ? String(fm.author_photo) : undefined,
+      currentPage: asNumber(fm.current_page) || undefined,
+      authorBio: asString(fm.author_bio),
+      authorPhoto: asString(fm.author_photo),
       infoChecked: fm.info_checked === true,
       favorite: fm.favorite === true,
-      shelf: fm.shelf ? String(fm.shelf) : undefined,
-      genre: fm.genre ? String(fm.genre) : undefined,
-      order: fm.order !== undefined && fm.order !== null && Number.isFinite(Number(fm.order)) ? Number(fm.order) : undefined,
-      added: fm.date_added ? String(fm.date_added) : undefined,
+      shelf: asString(fm.shelf),
+      genre: asString(fm.genre),
+      order: asNumber(fm.order),
+      added: asString(fm.date_added),
       coffeeTable: fm.coffee_table === true,
       readingLog: strs(fm.reading_log),
-      started: fm.date_started ? String(fm.date_started) : undefined,
-      finished: fm.date_finished ? String(fm.date_finished) : undefined,
+      started: asString(fm.date_started),
+      finished: asString(fm.date_finished),
       coverChecked: fm.cover_checked === true,
     };
   }
@@ -141,7 +157,7 @@ export class BookStore {
 
   /** Merges an imported row into a book that's already in the library: imported values win, empty fields are filled. */
   async updateFromImport(file: TFile, meta: BookMeta, status: Status, owned: boolean, extra: ImportExtra) {
-    await this.app.fileManager.processFrontMatter(file, (fm) => {
+    await this.app.fileManager.processFrontMatter(file, (fm: FM) => {
       fm.status = status;
       if (owned) fm.owned = true;
       if (extra.rating) fm.rating = extra.rating;
@@ -154,21 +170,22 @@ export class BookStore {
       if (meta.publisher && !fm.publisher) fm.publisher = meta.publisher;
       if (meta.isbn && !fm.isbn) fm.isbn = meta.isbn;
       if (meta.description && !fm.summary) fm.summary = meta.description;
-      if (meta.genres?.length && !(Array.isArray(fm.genres) && fm.genres.length)) fm.genres = meta.genres;
+      if (meta.genres?.length && !strs(fm.genres).length) fm.genres = meta.genres;
       fm.imported = extra.imported;
     });
   }
 
   /** Fills empty fields from a search result (used after an import to add covers' companions: pages, genres, summary). */
   async fillFromHit(file: TFile, hit: BookMeta) {
-    await this.app.fileManager.processFrontMatter(file, (fm) => {
+    await this.app.fileManager.processFrontMatter(file, (fm: FM) => {
       if (hit.pages && !fm.pages) fm.pages = hit.pages;
       if (hit.year && !fm.year) fm.year = hit.year;
       if (hit.publisher && !fm.publisher) fm.publisher = hit.publisher;
       if (hit.isbn && !fm.isbn) fm.isbn = hit.isbn;
       if (hit.description && !fm.summary) fm.summary = hit.description;
-      if (hit.genres?.length && !(Array.isArray(fm.genres) && fm.genres.length)) fm.genres = hit.genres;
-      if (!fm.genre && Array.isArray(fm.genres) && fm.genres.length === 1) fm.genre = fm.genres[0];
+      if (hit.genres?.length && !strs(fm.genres).length) fm.genres = hit.genres;
+      const tags = strs(fm.genres);
+      if (!fm.genre && tags.length === 1) fm.genre = tags[0];
     });
   }
 
@@ -177,7 +194,7 @@ export class BookStore {
   }
 
   async setStatus(file: TFile, status: Status, date: string = today()) {
-    await this.app.fileManager.processFrontMatter(file, (fm) => {
+    await this.app.fileManager.processFrontMatter(file, (fm: FM) => {
       fm.status = status;
       if (status === "Currently Reading" && !fm.date_started) fm.date_started = date;
       if (status === "Read") fm.date_finished = date;
@@ -202,11 +219,11 @@ export class BookStore {
     const delta = Math.max(0, page - cur);
     const startedNow = page > 0 && b.status === "To Be Read";
 
-    await this.app.fileManager.processFrontMatter(file, (fm) => {
+    await this.app.fileManager.processFrontMatter(file, (fm: FM) => {
       if (page > 0) fm.current_page = page;
       else delete fm.current_page;
       if (delta > 0) {
-        const log: string[] = Array.isArray(fm.reading_log) ? fm.reading_log.map(String) : [];
+        const log = strs(fm.reading_log);
         log.push(`${o.date}: ${delta}`);
         fm.reading_log = log.sort();
       }
@@ -218,8 +235,8 @@ export class BookStore {
 
   /** Changes the pages of one reading-log entry, or deletes it when pages is null. */
   async editLogEntry(file: TFile, raw: string, pages: number | null) {
-    await this.app.fileManager.processFrontMatter(file, (fm) => {
-      const log: string[] = Array.isArray(fm.reading_log) ? fm.reading_log.map(String) : [];
+    await this.app.fileManager.processFrontMatter(file, (fm: FM) => {
+      const log = strs(fm.reading_log);
       const i = log.indexOf(raw);
       if (i < 0) return;
       if (pages === null) log.splice(i, 1);
@@ -230,7 +247,7 @@ export class BookStore {
   }
 
   async setOwned(file: TFile, owned: boolean) {
-    await this.app.fileManager.processFrontMatter(file, (fm) => {
+    await this.app.fileManager.processFrontMatter(file, (fm: FM) => {
       fm.owned = owned;
     });
   }
@@ -270,7 +287,7 @@ export class BookStore {
 
   /** Sets properties; undefined, empty strings and empty lists remove the property. */
   async updateBook(file: TFile, patch: Record<string, unknown>) {
-    await this.app.fileManager.processFrontMatter(file, (fm) => {
+    await this.app.fileManager.processFrontMatter(file, (fm: FM) => {
       for (const [k, v] of Object.entries(patch)) {
         if (v === undefined || v === "" || (Array.isArray(v) && !v.length)) delete fm[k];
         else fm[k] = v;
@@ -285,7 +302,7 @@ export class BookStore {
     const old = this.getBook(file)?.cover;
 
     if (data === null) {
-      await this.app.fileManager.processFrontMatter(file, (fm) => {
+      await this.app.fileManager.processFrontMatter(file, (fm: FM) => {
         delete fm.cover;
         delete fm.spine_color;
         fm.cover_checked = true; // removed on purpose, so "Fetch missing covers" leaves it alone
@@ -303,7 +320,7 @@ export class BookStore {
       path = normalizePath(`${folder}/${safeName(file.basename)} (${i}).jpg`);
     }
     const saved = await this.saveImage(path, data, false);
-    await this.app.fileManager.processFrontMatter(file, (fm) => {
+    await this.app.fileManager.processFrontMatter(file, (fm: FM) => {
       fm.cover = saved.path;
       delete fm.cover_checked;
       if (saved.color) fm.spine_color = saved.color;
@@ -329,10 +346,11 @@ export class BookStore {
   async applyLookup(file: TFile, r: LookupResult) {
     let photo: string | undefined;
     if (r.authorPhoto && r.authorName) photo = (await this.saveImage(this.authorPath(r.authorName), r.authorPhoto, false)).path;
-    await this.app.fileManager.processFrontMatter(file, (fm) => {
+    await this.app.fileManager.processFrontMatter(file, (fm: FM) => {
       if (r.summary && !fm.summary) fm.summary = r.summary;
-      if (r.genres?.length && !(Array.isArray(fm.genres) && fm.genres.length)) fm.genres = r.genres;
-      if (!fm.genre && Array.isArray(fm.genres) && fm.genres.length === 1) fm.genre = fm.genres[0];
+      if (r.genres?.length && !strs(fm.genres).length) fm.genres = r.genres;
+      const tags = strs(fm.genres);
+      if (!fm.genre && tags.length === 1) fm.genre = tags[0];
       if (r.authorBio && !fm.author_bio) fm.author_bio = r.authorBio;
       if (photo && !fm.author_photo) fm.author_photo = photo;
       if (r.markChecked) fm.info_checked = true;
@@ -374,18 +392,18 @@ export class BookStore {
       const newFolder = normalizePath(s.coverFolder);
 
       for (const file of this.candidates()) {
-        const fm = this.app.metadataCache.getFileCache(file)?.frontmatter;
+        const fm = this.app.metadataCache.getFileCache(file)?.frontmatter as FM | undefined;
         if (!fm || fm.type !== "book") continue;
 
         const status = normalizeStatus(fm.status);
-        const statusChanged = !STATUSES.includes(fm.status);
+        const statusChanged = !STATUSES.includes(fm.status as Status);
 
         let cover: string | undefined;
-        const current = fm.cover ? String(fm.cover) : "";
+        const current = asString(fm.cover) ?? "";
         if (current.startsWith(oldFolder + "/") && oldFolder !== newFolder) cover = await this.moveCover(current, newFolder);
 
         if (statusChanged || (cover && cover !== current)) {
-          await this.app.fileManager.processFrontMatter(file, (f) => {
+          await this.app.fileManager.processFrontMatter(file, (f: FM) => {
             if (statusChanged) f.status = status;
             if (cover) f.cover = cover;
           });
@@ -457,7 +475,7 @@ function insertEmbed(content: string, path: string): string {
 async function dominantColor(buf: ArrayBuffer): Promise<string | undefined> {
   try {
     const bmp = await createImageBitmap(new Blob([buf]));
-    const c = document.createElement("canvas");
+    const c = createEl("canvas");
     c.width = c.height = 24;
     const ctx = c.getContext("2d");
     if (!ctx) return undefined;

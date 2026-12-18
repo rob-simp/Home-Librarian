@@ -24,46 +24,55 @@ export class ImagePickerModal extends Modal {
 
     const drop = this.contentEl.createDiv({ cls: "bs-drop", attr: { tabindex: "0" } });
     drop.setText("Drop an image here, or click and press Ctrl/Cmd + V to paste");
-    drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.addClass("is-over"); });
+    drop.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      drop.addClass("is-over");
+    });
     drop.addEventListener("dragleave", () => drop.removeClass("is-over"));
-    drop.addEventListener("drop", async (e) => {
+    drop.addEventListener("drop", (e) => {
       e.preventDefault();
       drop.removeClass("is-over");
-      this.finish(await imageFromDrop(e.dataTransfer));
+      void imageFromDrop(e.dataTransfer).then((buf) => this.finish(buf));
     });
-    drop.addEventListener("paste", async (e) => {
+    drop.addEventListener("paste", (e) => {
       const item = Array.from(e.clipboardData?.items ?? []).find((i) => i.type.startsWith("image/"));
       const file = item?.getAsFile();
       if (!file) return;
       e.preventDefault();
-      this.finish(await normalizeImage(await file.arrayBuffer()));
+      void file
+        .arrayBuffer()
+        .then((buf) => normalizeImage(buf))
+        .then((img) => this.finish(img));
     });
 
     const row = this.contentEl.createDiv({ cls: "bs-picker-row" });
-    row.createEl("button", { text: "Upload image" }).addEventListener("click", async () => {
-      const f = await pickImageFile();
-      if (f) this.finish(await normalizeImage(await f.arrayBuffer()));
+    row.createEl("button", { text: "Upload image" }).addEventListener("click", () => {
+      void pickImageFile().then(async (f) => {
+        if (f) this.finish(await normalizeImage(await f.arrayBuffer()));
+      });
     });
-    row.createEl("button", { text: "Paste from clipboard" }).addEventListener("click", () => this.pasteFromClipboard(drop));
+    row.createEl("button", { text: "Paste from clipboard" }).addEventListener("click", () => void this.pasteFromClipboard(drop));
 
     const urlRow = this.contentEl.createDiv({ cls: "bs-url-row" });
     const url = urlRow.createEl("input", { type: "text", attr: { placeholder: "Or paste an image link (https://…)" } });
-    const useUrl = async () => {
+    const useUrl = () => {
       const raw = url.value.trim();
       if (!raw) return;
       this.say("Downloading…");
-      const buf = await fetchImage(raw);
-      this.finish(buf ? await normalizeImage(buf) : null);
+      void fetchImage(raw)
+        .then((buf) => (buf ? normalizeImage(buf) : null))
+        .then((img) => this.finish(img));
     };
     urlRow.createEl("button", { text: "Use link" }).addEventListener("click", useUrl);
-    url.addEventListener("keydown", (e) => e.key === "Enter" && useUrl());
+    url.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") useUrl();
+    });
 
     this.msgEl = this.contentEl.createDiv({ cls: "bs-picker-msg" });
 
     if (this.opts.allowRemove) {
-      this.contentEl.createEl("button", { cls: "bs-linkbtn", text: "Remove image" }).addEventListener("click", async () => {
-        await this.opts.onPick({ kind: "remove" });
-        this.close();
+      this.contentEl.createEl("button", { cls: "bs-linkbtn", text: "Remove image" }).addEventListener("click", () => {
+        void Promise.resolve(this.opts.onPick({ kind: "remove" })).then(() => this.close());
       });
     }
     drop.focus();

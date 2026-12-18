@@ -52,14 +52,16 @@ export class LogReadingModal extends Modal {
       });
     });
     this.numEl = entry.createEl("input", { type: "number", cls: "bs-log-num", attr: { min: "0" } });
-    this.numEl.addEventListener("keydown", (e) => e.key === "Enter" && this.submit());
+    this.numEl.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") void this.submit();
+    });
     this.dateEl = entry.createEl("input", { type: "date", cls: "bs-log-date" });
     this.dateEl.value = this.opts.date ?? today();
     this.dateEl.max = today();
 
     this.hintEl = this.contentEl.createDiv({ cls: "bs-hint bs-log-hint" });
     const row = this.contentEl.createDiv({ cls: "bs-picker-row" });
-    row.createEl("button", { cls: "mod-cta", text: "Log" }).addEventListener("click", () => this.submit());
+    row.createEl("button", { cls: "mod-cta", text: "Log" }).addEventListener("click", () => void this.submit());
     row.createEl("button", { text: "Cancel" }).addEventListener("click", () => this.close());
 
     this.renderList();
@@ -145,9 +147,8 @@ export class LogReadingModal extends Modal {
       this.contentEl.empty();
       this.contentEl.createEl("p", { text: `You've reached the last page of "${b.title}". Mark it as Read?` });
       const row = this.contentEl.createDiv({ cls: "bs-picker-row" });
-      row.createEl("button", { cls: "mod-cta", text: "Mark as Read" }).addEventListener("click", async () => {
-        await this.plugin.store.setStatus(b.file, "Read", date);
-        this.close();
+      row.createEl("button", { cls: "mod-cta", text: "Mark as Read" }).addEventListener("click", () => {
+        void this.plugin.store.setStatus(b.file, "Read", date).then(() => this.close());
       });
       row.createEl("button", { text: "Not yet" }).addEventListener("click", () => this.close());
       return;

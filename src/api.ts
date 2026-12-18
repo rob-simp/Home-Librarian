@@ -33,6 +33,40 @@ export async function searchBooks(
   return [];
 }
 
+// ---------- response shapes (only the fields we read) ----------
+
+interface OLDoc {
+  key?: string;
+  title?: string;
+  subtitle?: string;
+  author_name?: string[];
+  first_publish_year?: number;
+  isbn?: string[];
+  number_of_pages_median?: number;
+  cover_i?: number;
+  publisher?: string[];
+  subject?: string[];
+}
+
+interface GVolume {
+  id?: string;
+  volumeInfo?: {
+    title?: string;
+    subtitle?: string;
+    authors?: string[];
+    publisher?: string;
+    publishedDate?: string;
+    pageCount?: number;
+    description?: string;
+    categories?: string[];
+    industryIdentifiers?: { type: string; identifier: string }[];
+    imageLinks?: { thumbnail?: string; smallThumbnail?: string };
+  };
+}
+
+type TextOrValue = string | { value?: string } | undefined;
+const textOf = (v: TextOrValue): string | undefined => (typeof v === "string" ? v : v?.value);
+
 // ---------- text helpers ----------
 
 const NOISE = /accessible|daisy|large type|open library|reading level|new york times|nyt|lending|overdrive|internet archive|protected/i;
@@ -86,12 +120,12 @@ export async function openLibrary(q: string, mode: Mode): Promise<BookMeta[]> {
   else p.set("q", q); // "all": matches title and author together
 
   const res = await requestUrl({ url: `https://openlibrary.org/search.json?${p}` });
-  const docs: any[] = res.json.docs ?? [];
+  const docs = ((res.json as { docs?: OLDoc[] }).docs ?? []);
 
   return docs
-    .filter((d) => d.title)
+    .filter((d): d is OLDoc & { title: string } => !!d.title)
     .map((d): BookMeta => {
-      const isbns: string[] | undefined = d.isbn;
+      const isbns = d.isbn;
       const isbn = mode === "isbn" ? stripIsbn(q) : isbns?.find((i) => i.length === 13) ?? isbns?.[0];
       // default=false makes the API 404 instead of returning a 1x1 placeholder.
       const coverUrl = d.cover_i
@@ -125,16 +159,16 @@ export async function googleBooks(q: string, mode: Mode, key?: string): Promise<
   if (key) p.set("key", key);
 
   const res = await requestUrl({ url: `https://www.googleapis.com/books/v1/volumes?${p}` });
-  const items: any[] = res.json.items ?? [];
+  const items = ((res.json as { items?: GVolume[] }).items ?? []);
 
   return items
-    .filter((it) => it.volumeInfo?.title)
+    .filter((it): it is GVolume & { volumeInfo: NonNullable<GVolume["volumeInfo"]> & { title: string } } => !!it.volumeInfo?.title)
     .map((it): BookMeta => {
       const v = it.volumeInfo;
-      const ids: { type: string; identifier: string }[] = v.industryIdentifiers ?? [];
+      const ids = v.industryIdentifiers ?? [];
       const isbn = (ids.find((i) => i.type === "ISBN_13") ?? ids.find((i) => i.type === "ISBN_10"))?.identifier;
-      const thumb: string | undefined = v.imageLinks?.thumbnail ?? v.imageLinks?.smallThumbnail;
-      const cats: string[] = (v.categories ?? []).flatMap((c: string) => c.split("/"));
+      const thumb = v.imageLinks?.thumbnail ?? v.imageLinks?.smallThumbnail;
+      const cats = (v.categories ?? []).flatMap((c) => c.split("/"));
       return {
         title: v.title,
         subtitle: v.subtitle,
@@ -162,8 +196,8 @@ export interface Details {
 async function workDescription(key: string): Promise<string | undefined> {
   const res = await requestUrl({ url: `https://openlibrary.org${key}.json`, throw: false });
   if (res.status !== 200) return undefined;
-  const d = res.json?.description;
-  return stripHtml(typeof d === "string" ? d : d?.value);
+  const data = res.json as { description?: TextOrValue } | null;
+  return stripHtml(textOf(data?.description));
 }
 
 /** Finds a summary and genres. Returns null if every request failed (e.g. offline). */
@@ -219,11 +253,11 @@ export async function lookupAuthor(name: string): Promise<AuthorInfo | null> {
   try {
     const s = await requestUrl({ url: `https://openlibrary.org/search/authors.json?q=${encodeURIComponent(name)}` });
     ok = true;
-    const doc = (s.json.docs ?? []).find((d: any) => norm(d.name ?? "") === norm(name));
+    const doc = ((s.json as { docs?: { key?: string; name?: string }[] }).docs ?? []).find((d) => norm(d.name ?? "") === norm(name));
     if (doc?.key) {
       out.photoUrls.push(`https://covers.openlibrary.org/a/olid/${doc.key}-L.jpg?default=false`);
       const a = await requestUrl({ url: `https://openlibrary.org/authors/${doc.key}.json`, throw: false });
-      if (a.status === 200) out.bio = cleanBio(typeof a.json.bio === "string" ? a.json.bio : a.json.bio?.value);
+      if (a.status === 200) out.bio = cleanBio(textOf((a.json as { bio?: TextOrValue }).bio));
     }
   } catch { /* fall through to Wikipedia */ }
 
@@ -232,7 +266,13 @@ export async function lookupAuthor(name: string): Promise<AuthorInfo | null> {
     const w = await requestUrl({ url: `https://en.wikipedia.org/api/rest_v1/page/summary/${title}`, throw: false });
     if (w.status === 200) {
       ok = true;
-      const j = w.json;
+      const j = w.json as {
+        type?: string;
+        description?: string;
+        extract?: string;
+        thumbnail?: { source?: string };
+        originalimage?: { source?: string };
+      };
       if (j.type === "standard" && WRITER.test(j.description ?? "")) {
         if (!out.bio) out.bio = cleanBio(j.extract);
         const img = j.thumbnail?.source ?? j.originalimage?.source;

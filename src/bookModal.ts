@@ -93,7 +93,7 @@ export class BookModal extends Modal {
       if (f.path === this.file.path && !this.editing) this.render();
     });
 
-    requestAnimationFrame(() => this.start());
+    window.requestAnimationFrame(() => this.start());
     void this.ensureInfo();
   }
 
@@ -125,8 +125,7 @@ export class BookModal extends Modal {
     this.later(60, () => cont.removeClass("is-open"));
     this.later(60 + OPEN_MS - 120, () => {
       const src = live?.getBoundingClientRect();
-      if (src && src.width > 0) this.flyEl.style.transform = this.flyTransform(src);
-      else this.flyEl.style.opacity = "0";
+      this.flyEl.setCssProps(src && src.width > 0 ? { transform: this.flyTransform(src) } : { opacity: "0" });
       cont.removeClass("is-in");
     });
     this.later(60 + OPEN_MS - 120 + FLY_MS, finish);
@@ -150,13 +149,11 @@ export class BookModal extends Modal {
       return;
     }
     const src = this.source?.getBoundingClientRect();
-    if (src && src.width > 0) this.flyEl.style.transform = this.flyTransform(src);
-    else this.flyEl.style.opacity = "0";
+    this.flyEl.setCssProps(src && src.width > 0 ? { transform: this.flyTransform(src) } : { opacity: "0" });
 
     void this.flyEl.offsetWidth; // commit the start position before animating
     this.flyEl.addClass("is-moving");
-    this.flyEl.style.transform = "";
-    this.flyEl.style.opacity = "";
+    this.flyEl.setCssProps({ transform: "", opacity: "" });
     cont.addClass("is-in");
 
     this.later(FLY_MS, () => {
@@ -178,9 +175,7 @@ export class BookModal extends Modal {
     const book = this.store.getBook(this.file);
     if (!book) return;
     const color = bookColor(book.title, book.spineColor);
-    this.containerEl.style.setProperty("--bk", color);
-    this.containerEl.style.setProperty("--bk-deep", shade(color, -0.22));
-    this.containerEl.style.setProperty("--bk-ink", textOn(color));
+    this.containerEl.setCssProps({ "--bk": color, "--bk-deep": shade(color, -0.22), "--bk-ink": textOn(color) });
     this.renderCover(book, color);
     this.renderLeft(book);
     this.renderRight(book);
@@ -192,8 +187,7 @@ export class BookModal extends Modal {
     if (f instanceof TFile) {
       this.frontEl.createEl("img", { attr: { src: this.app.vault.getResourcePath(f), alt: b.title } });
     } else {
-      this.frontEl.style.backgroundColor = color;
-      this.frontEl.style.color = textOn(color);
+      this.frontEl.setCssStyles({ backgroundColor: color, color: textOn(color) });
       this.frontEl.createDiv({ cls: "bs-face-title", text: b.title });
       if (b.authors[0]) this.frontEl.createDiv({ cls: "bs-face-author", text: b.authors[0] });
     }
@@ -284,9 +278,9 @@ export class BookModal extends Modal {
     if (this.promptFinish && b.status !== "Read") {
       const bar = p.createDiv({ cls: "bs-prompt" });
       bar.createSpan({ text: "You've reached the last page. Mark this book as Read?" });
-      bar.createEl("button", { cls: "mod-cta", text: "Mark as Read" }).addEventListener("click", async () => {
+      bar.createEl("button", { cls: "mod-cta", text: "Mark as Read" }).addEventListener("click", () => {
         this.promptFinish = false;
-        await this.changeStatus(b, "Read");
+        void this.changeStatus(b, "Read");
       });
       bar.createEl("button", { text: "Not yet" }).addEventListener("click", () => {
         this.promptFinish = false;
@@ -405,7 +399,7 @@ export class BookModal extends Modal {
     const cur = b.currentPage ?? 0;
     const pct = b.pages ? Math.min(100, Math.round((cur / b.pages) * 100)) : 0;
     const bar = prog.createDiv({ cls: "bs-bar" });
-    bar.createSpan().style.width = `${pct}%`;
+    bar.createSpan().setCssStyles({ width: `${pct}%` });
     prog.createDiv({
       cls: "bs-progress-text",
       text: b.pages ? `Page ${cur} of ${b.pages} (${pct}%)` : cur ? `On page ${cur}. Add the total page count to see a progress bar.` : "Add the total page count to track progress.",
@@ -430,13 +424,15 @@ export class BookModal extends Modal {
         input.placeholder = m === "page" ? "page number" : "pages";
       });
     });
-    const go = async () => {
+    const go = () => {
       const n = Number(input.value);
       if (!Number.isFinite(n) || input.value === "") return;
-      await this.logProgress(b, n);
+      void this.logProgress(b, n);
     };
     r.createEl("button", { cls: "mod-cta", text: "Update" }).addEventListener("click", go);
-    input.addEventListener("keydown", (e) => e.key === "Enter" && go());
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") go();
+    });
   }
 
   // ---------------------------------------------------------------- actions

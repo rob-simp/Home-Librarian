@@ -11,7 +11,6 @@ export interface SummaryState {
 
 const PERIODS: [Period, string][] = [["30", "Last 30 days"], ["90", "Last 90 days"], ["365", "Last 12 months"], ["year", "This year"], ["all", "All time"]];
 const CELL = 14;
-const GAP = 3;
 
 const num = (n: number) => (n >= 100 ? String(Math.round(n)) : n.toFixed(1).replace(/\.0$/, ""));
 
@@ -79,14 +78,14 @@ export function renderSummary(el: HTMLElement, plugin: BookShelfPlugin, state: S
   const cols = Math.ceil((daysBetween(gridStart, end) + 1) / 7);
 
   const months = scroller.createDiv({ cls: "bs-cal-months" });
-  months.style.gridTemplateColumns = `repeat(${cols}, ${CELL}px)`;
+  months.setCssStyles({ gridTemplateColumns: `repeat(${cols}, ${CELL}px)` });
   let lastMonth = -1;
   let lastCol = -10;
   for (let c = 0; c < cols; c++) {
     const m = parseISO(addDays(gridStart, c * 7)).getMonth();
     if (m !== lastMonth && c - lastCol >= 3) {
       const lab = months.createDiv({ text: parseISO(addDays(gridStart, c * 7)).toLocaleDateString(undefined, { month: "short" }) });
-      lab.style.gridColumn = `${c + 1} / span 3`;
+      lab.setCssStyles({ gridColumn: `${c + 1} / span 3` });
       lastCol = c;
     }
     lastMonth = m;
@@ -94,8 +93,7 @@ export function renderSummary(el: HTMLElement, plugin: BookShelfPlugin, state: S
 
   const max = Math.max(1, ...[...byDay.values()].map((es) => es.reduce((n, e) => n + e.pages, 0)));
   const grid = scroller.createDiv({ cls: "bs-cal-grid" });
-  grid.style.gridAutoColumns = `${CELL}px`;
-  grid.style.gridTemplateRows = `repeat(7, ${CELL}px)`;
+  grid.setCssStyles({ gridAutoColumns: `${CELL}px`, gridTemplateRows: `repeat(7, ${CELL}px)` });
   for (let i = 0; i < cols * 7; i++) {
     const d = addDays(gridStart, i);
     const cell = grid.createDiv({ cls: "bs-cell" });
@@ -110,7 +108,7 @@ export function renderSummary(el: HTMLElement, plugin: BookShelfPlugin, state: S
     cell.setAttr("title", pages ? `${fmtDate(d)}: ${pages} page${pages === 1 ? "" : "s"}${titles ? ` (${titles})` : ""}` : `${fmtDate(d)}: no reading logged`);
     cell.addEventListener("click", () => new DayModal(plugin.app, plugin, d).open());
   }
-  requestAnimationFrame(() => (scroller.scrollLeft = scroller.scrollWidth)); // latest days in view
+  window.requestAnimationFrame(() => (scroller.scrollLeft = scroller.scrollWidth)); // latest days in view
 
   const legend = cal.createDiv({ cls: "bs-cal-legend" });
   legend.createSpan({ text: "Less" });

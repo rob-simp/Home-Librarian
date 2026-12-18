@@ -1,6 +1,6 @@
 {
   "name": "obsidian-book-shelf",
-  "version": "0.0.6",
+  "version": "0.0.7",
   "private": true,
   "main": "main.js",
   "scripts": {
@@ -9,7 +9,6 @@
   },
   "devDependencies": {
     "@types/node": "^20.0.0",
-    "builtin-modules": "^3.3.0",
     "esbuild": "^0.21.0",
     "obsidian": "latest",
     "tslib": "^2.6.0",

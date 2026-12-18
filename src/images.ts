@@ -7,7 +7,7 @@ export async function normalizeImage(buf: ArrayBuffer, maxSide = 1000): Promise<
     const scale = Math.min(1, maxSide / Math.max(bmp.width, bmp.height));
     const w = Math.max(1, Math.round(bmp.width * scale));
     const h = Math.max(1, Math.round(bmp.height * scale));
-    const c = document.createElement("canvas");
+    const c = createEl("canvas");
     c.width = w;
     c.height = h;
     const ctx = c.getContext("2d");
@@ -36,8 +36,7 @@ export async function fetchImage(url: string): Promise<ArrayBuffer | null> {
 /** Opens the system file picker (photos and camera on mobile). */
 export function pickImageFile(): Promise<File | null> {
   return new Promise((resolve) => {
-    const input = document.createElement("input");
-    input.type = "file";
+    const input = createEl("input", { type: "file" });
     input.accept = "image/*";
     input.addEventListener("change", () => resolve(input.files?.[0] ?? null));
     input.addEventListener("cancel", () => resolve(null));

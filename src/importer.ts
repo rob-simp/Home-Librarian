@@ -137,7 +137,7 @@ export function buildItems(headers: string[], rows: string[][], o: BuildOptions)
   let noTitle = 0;
 
   rows.forEach((r, n) => {
-    const get = (k: Field) => (m[k] === undefined ? "" : (r[m[k] as number] ?? "").trim());
+    const get = (k: Field) => (m[k] === undefined ? "" : (r[m[k]] ?? "").trim());
     const title = get("title");
     if (!title) {
       noTitle++;
@@ -295,7 +295,7 @@ export async function runImport(
     done++;
     if (done % 15 === 0) {
       progress(done, total);
-      await new Promise((r) => setTimeout(r, 0)); // let the UI breathe on big files
+      await new Promise((r) => window.setTimeout(r, 0)); // let the UI breathe on big files
     }
   };
 

@@ -1,13 +1,13 @@
 import { App, Modal, Notice, TFile } from "obsidian";
 import { searchBooks } from "./api";
 import { parseCSV } from "./csv";
-import { buildItems, detect, distinctValues, DuplicateMode, FIELDS, Field, guessStatus, ImportItem, ImportResult, Mapping, plan, runImport } from "./importer";
+import { buildItems, detect, distinctValues, DuplicateMode, FIELDS, guessStatus, ImportResult, Mapping, plan, runImport } from "./importer";
 import { fetchImage, normalizeImage } from "./images";
 import { today } from "./log";
 import type BookShelfPlugin from "./main";
 import { BookMeta, STATUSES, Status } from "./types";
 
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const sleep = (ms: number) => new Promise((r) => window.setTimeout(r, ms));
 const key = (s: string) => s.toLowerCase().replace(/\s*\(.*\)\s*$/, "").replace(/[^a-z0-9]/g, "");
 
 /** Import books from a CSV file: Goodreads, Google Sheets or Excel exports. */
@@ -59,8 +59,7 @@ export class ImportModal extends Modal {
 
     const row = el.createDiv({ cls: "bs-picker-row" });
     row.createEl("button", { cls: "mod-cta", text: "Choose file" }).addEventListener("click", () => {
-      const input = document.createElement("input");
-      input.type = "file";
+      const input = createEl("input", { type: "file" });
       input.accept = ".csv,.tsv,.txt,text/csv,text/plain";
       input.addEventListener("change", () => input.files?.[0] && void this.load(input.files[0]));
       input.click();
@@ -242,7 +241,7 @@ export class ImportModal extends Modal {
       this.dup,
       today(),
       (d, t) => {
-        fill.style.width = `${t ? (d / t) * 100 : 100}%`;
+        fill.setCssStyles({ width: `${t ? (d / t) * 100 : 100}%` });
         label.setText(`${d} of ${t}`);
       },
       () => this.stop
@@ -308,7 +307,7 @@ export class FetchCoversModal extends Modal {
     lab.createSpan({ text: "Also retry books I've tried before or removed a cover from" });
     cb.addEventListener("change", () => (this.retry = cb.checked));
     const row = el.createDiv({ cls: "bs-picker-row" });
-    row.createEl("button", { cls: "mod-cta", text: "Start" }).addEventListener("click", () => this.start());
+    row.createEl("button", { cls: "mod-cta", text: "Start" }).addEventListener("click", () => void this.start());
     row.createEl("button", { text: "Cancel" }).addEventListener("click", () => this.close());
   }
 
@@ -346,14 +345,14 @@ export class FetchCoversModal extends Modal {
     for (const t of targets) {
       if (this.stop) break;
       status.setText(`Looking up "${t.title}"…`);
-      fill.style.width = `${(i / targets.length) * 100}%`;
+      fill.setCssStyles({ width: `${(i / targets.length) * 100}%` });
       tally.setText(`${i} of ${targets.length} · covers found: ${found}`);
       if (await this.fetchOne(t)) found++;
       i++;
       await sleep(450); // be gentle with the lookup services
     }
 
-    fill.style.width = "100%";
+    fill.setCssStyles({ width: "100%" });
     status.setText(this.stop ? "Stopped." : "Done.");
     tally.setText(`Found covers for ${found} of ${i} book${i === 1 ? "" : "s"}. For the rest, right-click a book and choose Change cover.`);
     stopBtn.setText("Close");

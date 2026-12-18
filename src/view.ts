@@ -1,4 +1,4 @@
-import { ItemView, Menu, Notice, Setting, WorkspaceLeaf, debounce, setIcon } from "obsidian";
+import { ItemView, Menu, Notice, Setting, TFile, WorkspaceLeaf, debounce, setIcon } from "obsidian";
 import { BookModal } from "./bookModal";
 import { bookColor, hash, textOn, WOODS, woodVars } from "./colors";
 import { FetchCoversModal, ImportModal } from "./importModal";
@@ -126,11 +126,11 @@ export class ShelfView extends ItemView {
   private applyLook() {
     const s = this.s;
     const root = this.contentEl;
-    for (const [k, v] of Object.entries(woodVars(s.theme, s.customWood))) root.style.setProperty(k, v);
+    root.setCssProps(woodVars(s.theme, s.customWood));
     root.toggleClass("no-sconces", !s.sconces);
 
     const mode = s.viewMode;
-    root.style.setProperty("--gap", `${GAPS[mode][s.spacing]}px`);
+    root.setCssProps({ "--gap": `${GAPS[mode][s.spacing]}px` });
 
     let scale = s.sizeScale;
     if (s.perRow > 0) {
@@ -138,8 +138,7 @@ export class ShelfView extends ItemView {
       const inner = Math.max(240, root.clientWidth - 40 - 44 - 36);
       scale = Math.min(scale, (inner / s.perRow / BASE_W[mode]) * 0.9);
     }
-    root.style.setProperty("--scale", String(Math.max(0.3, scale)));
-    root.style.setProperty("--per-row", String(s.perRow || 1));
+    root.setCssProps({ "--scale": String(Math.max(0.3, scale)), "--per-row": String(s.perRow || 1) });
     root.toggleClass("has-per-row", s.perRow > 0);
   }
 
@@ -239,7 +238,7 @@ export class ShelfView extends ItemView {
         .setValue(s.theme)
         .onChange((v) => {
           s.theme = v as typeof s.theme;
-          colorRow.settingEl.style.display = v === "custom" ? "" : "none";
+          colorRow.settingEl.toggleClass("bs-hidden", v !== "custom");
           save();
           this.applyLook();
         })
@@ -251,7 +250,7 @@ export class ShelfView extends ItemView {
         this.applyLook();
       })
     );
-    colorRow.settingEl.style.display = s.theme === "custom" ? "" : "none";
+    colorRow.settingEl.toggleClass("bs-hidden", s.theme !== "custom");
     new Setting(style).setName("Wall sconces").setDesc("Brass lights beside each bookcase").addToggle((t) =>
       t.setValue(s.sconces).onChange((v) => {
         s.sconces = v;
@@ -523,12 +522,12 @@ export class ShelfView extends ItemView {
     box.addEventListener("dragleave", (e) => {
       if (!box.contains(e.relatedTarget as Node | null)) box.removeClass("is-drop");
     });
-    box.addEventListener("drop", async (e) => {
+    box.addEventListener("drop", (e) => {
       const path = e.dataTransfer?.getData(BOOK_MIME);
       if (!path) return;
       e.preventDefault();
       this.clearDropMarks();
-      await this.moveBook(path, c, null, true);
+      void this.moveBook(path, c, null, true);
     });
   }
 
@@ -599,22 +598,19 @@ export class ShelfView extends ItemView {
       marker.removeClass("drop-before", "drop-after");
       item.removeClass("is-dragover");
     });
-    item.addEventListener("drop", async (e) => {
+    item.addEventListener("drop", (e) => {
       const path = e.dataTransfer?.getData(BOOK_MIME);
       if (path) {
         e.preventDefault();
         e.stopPropagation();
         const after = marker.hasClass("drop-after");
         this.clearDropMarks();
-        await this.moveBook(path, c, b.file.path, after);
+        void this.moveBook(path, c, b.file.path, after);
         return;
       }
       e.preventDefault();
       item.removeClass("is-dragover");
-      const buf = await imageFromDrop(e.dataTransfer);
-      if (!buf) return void new Notice("That didn't work as an image.");
-      await this.plugin.store.setCover(b.file, buf);
-      new Notice("Cover updated.");
+      void this.dropCover(e.dataTransfer, b);
     });
   }
 
@@ -647,15 +643,19 @@ export class ShelfView extends ItemView {
     piles.forEach((pile) => {
       const h = hash(pile[0].file.path);
       const el = top.createDiv({ cls: "bs-pile" });
-      el.style.setProperty("--n", String(pile.length));
-      el.style.setProperty("--rot", `${(((h % 2001) / 1000 - 1) * amp).toFixed(2)}deg`);
-      el.style.marginLeft = `${-((h >> 3) % (overlap + 1))}px`;
-      el.style.marginTop = lift ? `${((h >> 7) % (lift * 2 + 1)) - lift}px` : "0";
+      el.setCssProps({
+        "--n": String(pile.length),
+        "--rot": `${(((h % 2001) / 1000 - 1) * amp).toFixed(2)}deg`,
+        "margin-left": `${-((h >> 3) % (overlap + 1))}px`,
+        "margin-top": lift ? `${((h >> 7) % (lift * 2 + 1)) - lift}px` : "0",
+      });
       pile.forEach((b, j) => {
         const item = this.coverEl(el, b);
         item.addClass("bs-tbook");
-        item.style.setProperty("--i", String(j));
-        item.style.setProperty("--r", `${((((hash(b.file.path) >> 2) % 1001) / 500 - 1) * (amp * 0.5 + 0.6)).toFixed(2)}deg`);
+        item.setCssProps({
+          "--i": String(j),
+          "--r": `${((((hash(b.file.path) >> 2) % 1001) / 500 - 1) * (amp * 0.5 + 0.6)).toFixed(2)}deg`,
+        });
         this.wireBook(item, item, b, c);
       });
     });
@@ -675,13 +675,24 @@ export class ShelfView extends ItemView {
     table.addEventListener("dragleave", (e) => {
       if (!table.contains(e.relatedTarget as Node | null)) table.removeClass("is-drop");
     });
-    table.addEventListener("drop", async (e) => {
+    table.addEventListener("drop", (e) => {
       const path = e.dataTransfer?.getData(BOOK_MIME);
       if (!path) return;
       e.preventDefault();
       this.clearDropMarks();
-      await this.moveBook(path, c, null, true);
+      void this.moveBook(path, c, null, true);
     });
+  }
+
+  /** An image dropped onto a book becomes its cover. */
+  private async dropCover(dt: DataTransfer | null, b: Book) {
+    const buf = await imageFromDrop(dt);
+    if (!buf) {
+      new Notice("That didn't work as an image.");
+      return;
+    }
+    await this.plugin.store.setCover(b.file, buf);
+    new Notice("Cover updated.");
   }
 
   private clearDropMarks() {
@@ -691,8 +702,8 @@ export class ShelfView extends ItemView {
   private coverEl(slot: HTMLElement, b: Book): HTMLElement {
     const el = slot.createDiv({ cls: "bs-book bs-cover" });
     const file = b.cover ? this.app.vault.getAbstractFileByPath(b.cover) : null;
-    if (file) {
-      const img = el.createEl("img", { attr: { src: this.app.vault.getResourcePath(file as any), loading: "lazy", alt: b.title } });
+    if (file instanceof TFile) {
+      const img = el.createEl("img", { attr: { src: this.app.vault.getResourcePath(file), loading: "lazy", alt: b.title } });
       img.draggable = false; // drag the book, not the picture
     } else {
       this.fallbackColor(el, b);
@@ -707,8 +718,7 @@ export class ShelfView extends ItemView {
     const width = b.pages ? Math.min(64, Math.max(24, 18 + b.pages / 14)) : 34;
     const height = 176 + (h % 34);
     const el = slot.createDiv({ cls: "bs-book bs-spine" });
-    el.style.width = `calc(${Math.round(width)}px * var(--scale))`;
-    el.style.height = `calc(${height}px * var(--scale))`;
+    el.setCssStyles({ width: `calc(${Math.round(width)}px * var(--scale))`, height: `calc(${height}px * var(--scale))` });
     this.fallbackColor(el, b);
     el.createSpan({ cls: "bs-spine-title", text: b.title });
     if (b.authors[0]) el.createSpan({ cls: "bs-spine-author", text: b.authors[0].split(" ").pop() ?? "" });
@@ -717,8 +727,7 @@ export class ShelfView extends ItemView {
 
   private fallbackColor(el: HTMLElement, b: Book) {
     const bg = bookColor(b.title, b.spineColor);
-    el.style.backgroundColor = bg;
-    el.style.color = textOn(bg);
+    el.setCssStyles({ backgroundColor: bg, color: textOn(bg) });
   }
 
   // ------------------------------------------------------------------ moving books

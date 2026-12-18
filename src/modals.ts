@@ -14,13 +14,15 @@ export class TextPrompt extends Modal {
     this.titleEl.setText(this.opts.title);
     const input = this.contentEl.createEl("input", { type: "text", cls: "bs-prompt-input", attr: { placeholder: this.opts.placeholder ?? "" } });
     input.value = this.opts.value ?? "";
-    const submit = async () => {
+    const submit = () => {
       const v = input.value.trim();
       if (!v) return;
       this.close();
-      await this.opts.onSubmit(v);
+      void this.opts.onSubmit(v);
     };
-    input.addEventListener("keydown", (e) => e.key === "Enter" && submit());
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") submit();
+    });
     const row = this.contentEl.createDiv({ cls: "bs-picker-row" });
     row.createEl("button", { cls: "mod-cta", text: this.opts.cta ?? "Save" }).addEventListener("click", submit);
     row.createEl("button", { text: "Cancel" }).addEventListener("click", () => this.close());
@@ -42,9 +44,9 @@ export class ConfirmModal extends Modal {
     this.titleEl.setText(this.opts.title);
     this.contentEl.createEl("p", { text: this.opts.message });
     const row = this.contentEl.createDiv({ cls: "bs-picker-row" });
-    row.createEl("button", { cls: "mod-warning", text: this.opts.cta }).addEventListener("click", async () => {
+    row.createEl("button", { cls: "mod-warning", text: this.opts.cta }).addEventListener("click", () => {
       this.close();
-      await this.opts.onConfirm();
+      void this.opts.onConfirm();
     });
     row.createEl("button", { text: "Cancel" }).addEventListener("click", () => this.close());
   }
@@ -63,7 +65,7 @@ interface Choice {
 class ChoiceModal extends SuggestModal<Choice> {
   constructor(
     app: App,
-    private opts: { placeholder: string; items: string[]; current?: string; noneLabel?: string; allowNew?: boolean; onChoose: (v: string | null) => void }
+    private opts: { placeholder: string; items: string[]; current?: string; noneLabel?: string; allowNew?: boolean; onChoose: (v: string | null) => void | Promise<void> }
   ) {
     super(app);
     this.setPlaceholder(opts.placeholder);
@@ -87,7 +89,7 @@ class ChoiceModal extends SuggestModal<Choice> {
   }
 
   onChooseSuggestion(c: Choice) {
-    this.opts.onChoose(c.value);
+    void this.opts.onChoose(c.value);
   }
 }
 

@@ -42,7 +42,7 @@ export class BookSearchModal extends Modal {
 
     this.inputEl.addEventListener("input", () => {
       window.clearTimeout(this.timer);
-      this.timer = window.setTimeout(() => this.search(), 350);
+      this.timer = window.setTimeout(() => void this.search(), 350);
     });
     this.inputEl.addEventListener("keydown", (e) => this.onKey(e));
     this.inputEl.focus();
@@ -59,7 +59,7 @@ export class BookSearchModal extends Modal {
     if (this.step !== "search" || !this.hits.length) {
       if (e.key === "Enter") {
         window.clearTimeout(this.timer);
-        this.search();
+        void this.search();
       }
       return;
     }
@@ -166,7 +166,7 @@ export class BookSearchModal extends Modal {
     STATUSES.forEach((s) => {
       const b = choices.createEl("button", { cls: "bs-choice", text: s });
       if (s === "To Be Read") toBeRead = b;
-      b.addEventListener("click", () => this.addAs(h, s, check.checked));
+      b.addEventListener("click", () => void this.addAs(h, s, check.checked));
     });
 
     side.createEl("button", { cls: "bs-back", text: "Back to results" }).addEventListener("click", () => {
@@ -210,7 +210,11 @@ export class BookSearchModal extends Modal {
         },
       }).open();
     box.addEventListener("click", open);
-    box.addEventListener("keydown", (e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), open()));
+    box.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      e.preventDefault();
+      open();
+    });
   }
 
   private async addAs(h: BookMeta, status: Status, owned: boolean) {
