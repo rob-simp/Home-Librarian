@@ -1,7 +1,7 @@
 {
   "id": "home-library",
   "name": "Home Library",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "minAppVersion": "1.7.2",
   "description": "Track books you own, read, want to read, and are reading. Search by title, author or ISBN and browse them on shelves as covers or spines.",
   "author": "You",
