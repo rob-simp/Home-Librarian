@@ -59,7 +59,7 @@ export class BookStore {
 
   /** Reads one note as a Book, or null if it isn't a book note. */
   getBook(file: TFile): Book | null {
-    const fm = this.app.metadataCache.getFileCache(file)?.frontmatter as FM | undefined;
+    const fm = this.app.metadataCache.getFileCache(file)?.frontmatter;
     if (!fm || fm.type !== "book") return null;
     return {
       file,
@@ -392,7 +392,7 @@ export class BookStore {
       const newFolder = normalizePath(s.coverFolder);
 
       for (const file of this.candidates()) {
-        const fm = this.app.metadataCache.getFileCache(file)?.frontmatter as FM | undefined;
+        const fm = this.app.metadataCache.getFileCache(file)?.frontmatter;
         if (!fm || fm.type !== "book") continue;
 
         const status = normalizeStatus(fm.status);

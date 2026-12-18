@@ -643,11 +643,10 @@ export class ShelfView extends ItemView {
     piles.forEach((pile) => {
       const h = hash(pile[0].file.path);
       const el = top.createDiv({ cls: "bs-pile" });
-      el.setCssProps({
-        "--n": String(pile.length),
-        "--rot": `${(((h % 2001) / 1000 - 1) * amp).toFixed(2)}deg`,
-        "margin-left": `${-((h >> 3) % (overlap + 1))}px`,
-        "margin-top": lift ? `${((h >> 7) % (lift * 2 + 1)) - lift}px` : "0",
+      el.setCssProps({ "--n": String(pile.length), "--rot": `${(((h % 2001) / 1000 - 1) * amp).toFixed(2)}deg` });
+      el.setCssStyles({
+        marginLeft: `${-((h >> 3) % (overlap + 1))}px`,
+        marginTop: lift ? `${((h >> 7) % (lift * 2 + 1)) - lift}px` : "0",
       });
       pile.forEach((b, j) => {
         const item = this.coverEl(el, b);

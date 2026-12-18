@@ -48,7 +48,7 @@ export class ImagePickerModal extends Modal {
     const row = this.contentEl.createDiv({ cls: "bs-picker-row" });
     row.createEl("button", { text: "Upload image" }).addEventListener("click", () => {
       void pickImageFile().then(async (f) => {
-        if (f) this.finish(await normalizeImage(await f.arrayBuffer()));
+        if (f) await this.finish(await normalizeImage(await f.arrayBuffer()));
       });
     });
     row.createEl("button", { text: "Paste from clipboard" }).addEventListener("click", () => void this.pasteFromClipboard(drop));

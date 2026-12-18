@@ -125,7 +125,7 @@ export class BookModal extends Modal {
     this.later(60, () => cont.removeClass("is-open"));
     this.later(60 + OPEN_MS - 120, () => {
       const src = live?.getBoundingClientRect();
-      this.flyEl.setCssProps(src && src.width > 0 ? { transform: this.flyTransform(src) } : { opacity: "0" });
+      this.flyEl.setCssStyles(src && src.width > 0 ? { transform: this.flyTransform(src) } : { opacity: "0" });
       cont.removeClass("is-in");
     });
     this.later(60 + OPEN_MS - 120 + FLY_MS, finish);
@@ -149,11 +149,11 @@ export class BookModal extends Modal {
       return;
     }
     const src = this.source?.getBoundingClientRect();
-    this.flyEl.setCssProps(src && src.width > 0 ? { transform: this.flyTransform(src) } : { opacity: "0" });
+    this.flyEl.setCssStyles(src && src.width > 0 ? { transform: this.flyTransform(src) } : { opacity: "0" });
 
     void this.flyEl.offsetWidth; // commit the start position before animating
     this.flyEl.addClass("is-moving");
-    this.flyEl.setCssProps({ transform: "", opacity: "" });
+    this.flyEl.setCssStyles({ transform: "", opacity: "" });
     cont.addClass("is-in");
 
     this.later(FLY_MS, () => {
