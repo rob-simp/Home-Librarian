@@ -1,4 +1,4 @@
-# Book Shelf (Obsidian plugin) v0.0.5
+# Book Shelf (Obsidian plugin) v0.0.6
 
 Track books you own, are reading, want to read, or have read. Search by title, author or ISBN, pull metadata and the cover, and browse your library on shelves as covers or spines.
 
@@ -9,6 +9,15 @@ npm run dev          # watches and writes main.js
 ```
 Copy (or symlink) `manifest.json`, `main.js`, `styles.css` into
 `<vault>/.obsidian/plugins/book-shelf/`, then enable it in Settings > Community plugins.
+
+## What's new in 0.0.6
+- **Import from CSV** (command, Customize panel, or the empty-shelf screen). Works with Goodreads exports (columns are matched automatically), and with Google Sheets or Excel exports (File > Download > CSV, or Save As > CSV UTF-8). Comma, semicolon and tab-separated files are all read, including quoted fields with line breaks.
+- **Column matching.** English headers such as Title, Author, ISBN, Pages, Status, Rating, Date finished and Genre are detected; anything else can be chosen from a dropdown. Free-text statuses ("Finished", "TBR", "Want to read") are mapped to your three statuses, and you can change any mapping.
+- **Goodreads details:** ISBNs are cleaned, rating, owned copies, dates added and read, reviews (in the note body) and additional authors are imported. Tick Bookshelves in the column list to use it for shelves (a "favorites" tag becomes a favorite).
+- **Preview and duplicates.** See what will be imported before anything is created. Books already in your library (matched by ISBN, then title and author) are skipped by default, or you can update the existing note or import anyway.
+- **Imported notes** get an `imported` date property. Date Read becomes the finish date; no reading-log entries are invented.
+- **Fetch covers and details.** After an import (or any time, with *Fetch missing covers*), covers, page counts, genres and summaries are looked up one book at a time, with progress and a Stop button.
+- Wood presets are now listed alphabetically.
 
 ## What's new in 0.0.5
 - **More woods:** Walnut, Oak, Red oak, Pine, Ebony and Cedar, alongside Cherry, Mahogany and a custom color.
@@ -46,7 +55,7 @@ Copy (or symlink) `manifest.json`, `main.js`, `styles.css` into
 
 ## How it works
 - **One note per book** in `Books/` with frontmatter:
-  `type, title, authors, isbn, pages, year, genres, genre, summary, status, owned, favorite, coffee_table, shelf, order, current_page, reading_log, cover, spine_color, author_bio, author_photo, date_added, date_started, date_finished`.
+  `type, title, authors, isbn, pages, year, genres, genre, summary, status, owned, favorite, coffee_table, shelf, order, current_page, reading_log, rating, imported, cover_checked, cover, spine_color, author_bio, author_photo, date_added, date_started, date_finished`.
   Plain Markdown, so Dataview, Bases and Properties all work on them.
 - **Search** (`src/api.ts`): Open Library first, Google Books as fallback (switchable in settings). ISBNs are auto-detected. Note that Open Library returns works, so its year is the first publication year; Google Books returns individual editions with their own years.
 - **Covers** are downloaded into the vault so the shelf works offline. A colour is sampled from each and saved as `spine_color`.

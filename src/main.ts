@@ -1,4 +1,5 @@
 import { Plugin, WorkspaceLeaf, debounce } from "obsidian";
+import { FetchCoversModal, ImportModal } from "./importModal";
 import { LogReadingModal } from "./logModal";
 import { registerStatusButton } from "./noteHeader";
 import { BookSearchModal } from "./searchModal";
@@ -22,6 +23,8 @@ export default class BookShelfPlugin extends Plugin {
 
     this.addCommand({ id: "open-shelf", name: "Open bookshelf", callback: () => this.openShelf() });
     this.addCommand({ id: "log-reading", name: "Log reading", callback: () => new LogReadingModal(this.app, this).open() });
+    this.addCommand({ id: "import-csv", name: "Import books from CSV", callback: () => new ImportModal(this.app, this).open() });
+    this.addCommand({ id: "fetch-covers", name: "Fetch missing covers", callback: () => new FetchCoversModal(this.app, this).open() });
     this.addCommand({ id: "add-book", name: "Add book", callback: () => this.addBook() });
 
     this.addSettingTab(new BookShelfSettingTab(this.app, this));

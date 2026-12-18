@@ -7,6 +7,18 @@ const yq = (v: unknown) => JSON.stringify(v); // JSON strings/arrays are valid Y
 const safeName = (s: string) => s.replace(/[\\/:*?"<>|#^\[\]]/g, "").replace(/\s+/g, " ").trim().slice(0, 100);
 const FRONTMATTER = /^---\r?\n[\s\S]*?\r?\n---\r?\n/;
 
+export interface ImportExtra {
+  rating?: number;
+  dateAdded?: string;
+  dateStarted?: string;
+  dateFinished?: string;
+  shelf?: string;
+  favorite?: boolean;
+  review?: string;
+  /** Date of the import; its presence marks the note as imported and skips "today" defaults. */
+  imported?: string;
+}
+
 export interface LookupResult {
   summary?: string;
   genres?: string[];
@@ -60,6 +72,7 @@ export class BookStore {
       readingLog: strs(fm.reading_log),
       started: fm.date_started ? String(fm.date_started) : undefined,
       finished: fm.date_finished ? String(fm.date_finished) : undefined,
+      coverChecked: fm.cover_checked === true,
     };
   }
 
@@ -79,7 +92,7 @@ export class BookStore {
    * Creates a book note.
    * `cover`: undefined = download the provider's cover, null = no cover, ArrayBuffer = use this image.
    */
-  async add(meta: BookMeta, status: Status, owned: boolean, cover?: ArrayBuffer | null): Promise<TFile> {
+  async add(meta: BookMeta, status: Status, owned: boolean, cover?: ArrayBuffer | null, extra: ImportExtra = {}): Promise<TFile> {
     const s = this.getSettings();
     await this.ensureFolder(s.folder);
 
@@ -103,23 +116,64 @@ export class BookStore {
       ["genres", meta.genres?.length ? meta.genres : undefined],
       // With exactly one tag there's nothing to choose between, so it becomes the main genre.
       ["genre", meta.genres?.length === 1 ? meta.genres[0] : undefined],
+      ["shelf", extra.shelf],
       ["summary", meta.description],
       ["status", status],
       ["owned", owned],
+      ["rating", extra.rating],
+      ["favorite", extra.favorite ? true : undefined],
       ["cover", saved?.path],
       ["spine_color", saved?.color],
       ["source_id", meta.sourceId],
-      ["date_added", today()],
-      ["date_started", status === "Currently Reading" ? today() : undefined],
-      ["date_finished", status === "Read" ? today() : undefined],
+      ["date_added", extra.dateAdded ?? today()],
+      ["date_started", extra.dateStarted ?? (!extra.imported && status === "Currently Reading" ? today() : undefined)],
+      ["date_finished", extra.dateFinished ?? (!extra.imported && status === "Read" ? today() : undefined)],
+      ["imported", extra.imported],
     ];
     const yaml = fm
       .filter(([, v]) => v !== undefined && v !== "")
       .map(([k, v]) => `${k}: ${typeof v === "string" || Array.isArray(v) ? yq(v) : v}`)
       .join("\n");
 
-    const body = [saved ? `![[${saved.path}|200]]\n` : "", "## Notes\n"].join("\n");
+    const body = [saved ? `![[${saved.path}|200]]\n` : "", extra.review ? `## Review\n${extra.review}\n` : "", "## Notes\n"].join("\n");
     return this.app.vault.create(path, `---\n${yaml}\n---\n\n${body}`);
+  }
+
+  /** Merges an imported row into a book that's already in the library: imported values win, empty fields are filled. */
+  async updateFromImport(file: TFile, meta: BookMeta, status: Status, owned: boolean, extra: ImportExtra) {
+    await this.app.fileManager.processFrontMatter(file, (fm) => {
+      fm.status = status;
+      if (owned) fm.owned = true;
+      if (extra.rating) fm.rating = extra.rating;
+      if (extra.favorite) fm.favorite = true;
+      if (extra.shelf) fm.shelf = extra.shelf;
+      if (extra.dateStarted) fm.date_started = extra.dateStarted;
+      if (extra.dateFinished) fm.date_finished = extra.dateFinished;
+      if (meta.pages && !fm.pages) fm.pages = meta.pages;
+      if (meta.year && !fm.year) fm.year = meta.year;
+      if (meta.publisher && !fm.publisher) fm.publisher = meta.publisher;
+      if (meta.isbn && !fm.isbn) fm.isbn = meta.isbn;
+      if (meta.description && !fm.summary) fm.summary = meta.description;
+      if (meta.genres?.length && !(Array.isArray(fm.genres) && fm.genres.length)) fm.genres = meta.genres;
+      fm.imported = extra.imported;
+    });
+  }
+
+  /** Fills empty fields from a search result (used after an import to add covers' companions: pages, genres, summary). */
+  async fillFromHit(file: TFile, hit: BookMeta) {
+    await this.app.fileManager.processFrontMatter(file, (fm) => {
+      if (hit.pages && !fm.pages) fm.pages = hit.pages;
+      if (hit.year && !fm.year) fm.year = hit.year;
+      if (hit.publisher && !fm.publisher) fm.publisher = hit.publisher;
+      if (hit.isbn && !fm.isbn) fm.isbn = hit.isbn;
+      if (hit.description && !fm.summary) fm.summary = hit.description;
+      if (hit.genres?.length && !(Array.isArray(fm.genres) && fm.genres.length)) fm.genres = hit.genres;
+      if (!fm.genre && Array.isArray(fm.genres) && fm.genres.length === 1) fm.genre = fm.genres[0];
+    });
+  }
+
+  async markCoverChecked(file: TFile) {
+    await this.updateBook(file, { cover_checked: true });
   }
 
   async setStatus(file: TFile, status: Status, date: string = today()) {
@@ -234,6 +288,7 @@ export class BookStore {
       await this.app.fileManager.processFrontMatter(file, (fm) => {
         delete fm.cover;
         delete fm.spine_color;
+        fm.cover_checked = true; // removed on purpose, so "Fetch missing covers" leaves it alone
       });
       if (old) {
         await this.app.vault.process(file, (c) => removeEmbed(c, old));
@@ -250,6 +305,7 @@ export class BookStore {
     const saved = await this.saveImage(path, data, false);
     await this.app.fileManager.processFrontMatter(file, (fm) => {
       fm.cover = saved.path;
+      delete fm.cover_checked;
       if (saved.color) fm.spine_color = saved.color;
       else delete fm.spine_color;
     });

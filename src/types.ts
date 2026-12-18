@@ -73,6 +73,8 @@ export interface Book {
   readingLog: string[];
   started?: string;
   finished?: string;
+  /** A cover lookup already came up empty (or the cover was removed on purpose). */
+  coverChecked: boolean;
 }
 
 export interface Settings {

@@ -1,6 +1,7 @@
 import { ItemView, Menu, Notice, Setting, WorkspaceLeaf, debounce, setIcon } from "obsidian";
 import { BookModal } from "./bookModal";
 import { bookColor, hash, textOn, WOODS, woodVars } from "./colors";
+import { FetchCoversModal, ImportModal } from "./importModal";
 import { LogReadingModal } from "./logModal";
 import { renderSummary, SummaryState } from "./summary";
 import { changeCover } from "./imageModal";
@@ -231,7 +232,10 @@ export class ShelfView extends ItemView {
     let colorRow: Setting;
     new Setting(style).setName("Wood").addDropdown((d) =>
       d
-        .addOptions({ ...Object.fromEntries(Object.entries(WOODS).map(([k, w]) => [k, w.name])), custom: "Custom color" })
+        .addOptions({
+          ...Object.fromEntries(Object.entries(WOODS).sort((a, b) => a[1].name.localeCompare(b[1].name)).map(([k, w]) => [k, w.name])),
+          custom: "Custom color",
+        })
         .setValue(s.theme)
         .onChange((v) => {
           s.theme = v as typeof s.theme;
@@ -314,6 +318,15 @@ export class ShelfView extends ItemView {
         save();
         this.renderCases();
       })
+    );
+
+    const lib = this.panelEl.createDiv({ cls: "bs-cust-col" });
+    lib.createDiv({ cls: "bs-cust-title", text: "Library" });
+    new Setting(lib).setName("Import from CSV").setDesc("Goodreads, Google Sheets or Excel exports").addButton((b) =>
+      b.setButtonText("Import…").onClick(() => new ImportModal(this.app, this.plugin).open())
+    );
+    new Setting(lib).setName("Fetch missing covers").setDesc("Looks up covers and missing details").addButton((b) =>
+      b.setButtonText("Fetch…").onClick(() => new FetchCoversModal(this.app, this.plugin).open())
     );
 
     this.manageEl = this.panelEl.createDiv({ cls: "bs-cust-col bs-manage" });
@@ -466,8 +479,11 @@ export class ShelfView extends ItemView {
     if (!all.length) {
       const empty = el.createDiv({ cls: "bs-empty-state" });
       empty.createEl("p", { text: "Your shelf is empty." });
-      empty.createEl("button", { text: "Add your first book", cls: "mod-cta" })
+      const row = empty.createDiv({ cls: "bs-picker-row bs-center" });
+      row.createEl("button", { text: "Add your first book", cls: "mod-cta" })
         .addEventListener("click", () => new BookSearchModal(this.app, this.plugin).open());
+      row.createEl("button", { text: "Import from CSV" })
+        .addEventListener("click", () => new ImportModal(this.app, this.plugin).open());
       return;
     }
     // Books marked Coffee Table leave the shelves and sit on the table instead.
