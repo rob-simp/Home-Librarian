@@ -85,11 +85,11 @@ export function parseDate(v: string): string | undefined {
     return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d ? toISO(dt) : undefined;
   };
   let m = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/);
-  if (m) return ymd(+m[1], +m[2], +m[3]);
+  if (m) return ymd(Number(m[1]), Number(m[2]), Number(m[3]));
   m = s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})/);
   if (m) {
-    const a = +m[1], b = +m[2];
-    return a > 12 ? ymd(+m[3], b, a) : ymd(+m[3], a, b); // month first unless the first number can't be a month
+    const a = Number(m[1]), b = Number(m[2]);
+    return a > 12 ? ymd(Number(m[3]), b, a) : ymd(Number(m[3]), a, b); // month first unless the first number can't be a month
   }
   const t = new Date(s);
   return Number.isNaN(t.getTime()) ? undefined : toISO(t);

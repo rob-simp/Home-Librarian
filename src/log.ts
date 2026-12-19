@@ -1,12 +1,13 @@
+import { pad2 } from "./compat";
 import type { Book } from "./types";
 
 // Dates are plain local "YYYY-MM-DD" strings. (toISOString would give tomorrow's date on an evening in US time zones.)
-const pad = (n: number) => String(n).padStart(2, "0");
+const pad = pad2;
 export const toISO = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 export const today = () => toISO(new Date());
 export const parseISO = (s: string) => {
-  const [y, m, d] = s.split("-").map(Number);
-  return new Date(y, m - 1, d);
+  const parts = s.split("-").map(Number);
+  return new Date(parts[0] ?? 1970, (parts[1] ?? 1) - 1, parts[2] ?? 1);
 };
 export const addDays = (s: string, n: number) => {
   const d = parseISO(s);
@@ -32,7 +33,7 @@ export function parseEntries(books: Book[]): LogEntry[] {
   for (const book of books) {
     for (const raw of book.readingLog) {
       const m = raw.match(ENTRY);
-      if (m) out.push({ book, date: m[1], pages: Number(m[2]), raw });
+      if (m && m[1] && m[2]) out.push({ book, date: m[1], pages: Number(m[2]), raw });
     }
   }
   return out;

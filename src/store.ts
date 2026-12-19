@@ -1,6 +1,7 @@
 import { App, TFile, normalizePath, requestUrl } from "obsidian";
 import { Book, BookMeta, Settings, Status, STATUSES, normalizeStatus } from "./types";
 import { normalizeImage } from "./images";
+import { hex2 } from "./compat";
 import { today } from "./log";
 
 const yq = (v: unknown) => JSON.stringify(v); // JSON strings/arrays are valid YAML
@@ -93,10 +94,12 @@ export class BookStore {
   }
 
   list(): Book[] {
-    return this.candidates().flatMap((f) => {
+    const out: Book[] = [];
+    for (const f of this.candidates()) {
       const b = this.getBook(f);
-      return b ? [b] : [];
-    });
+      if (b) out.push(b);
+    }
+    return out;
   }
 
   findByIsbn(isbn?: string): Book | undefined {
@@ -288,7 +291,8 @@ export class BookStore {
   /** Sets properties; undefined, empty strings and empty lists remove the property. */
   async updateBook(file: TFile, patch: Record<string, unknown>) {
     await this.app.fileManager.processFrontMatter(file, (fm: FM) => {
-      for (const [k, v] of Object.entries(patch)) {
+      for (const k of Object.keys(patch)) {
+        const v = patch[k];
         if (v === undefined || v === "" || (Array.isArray(v) && !v.length)) delete fm[k];
         else fm[k] = v;
       }
@@ -483,13 +487,14 @@ async function dominantColor(buf: ArrayBuffer): Promise<string | undefined> {
     const d = ctx.getImageData(0, 0, 24, 24).data;
     let r = 0, g = 0, b = 0, w = 0;
     for (let i = 0; i < d.length; i += 4) {
-      const max = Math.max(d[i], d[i + 1], d[i + 2]);
-      const min = Math.min(d[i], d[i + 1], d[i + 2]);
+      const pr = d[i] ?? 0, pg = d[i + 1] ?? 0, pb = d[i + 2] ?? 0;
+      const max = Math.max(pr, pg, pb);
+      const min = Math.min(pr, pg, pb);
       const sat = (max - min) / (max || 1);
       const wt = 0.1 + sat * sat;
-      r += d[i] * wt; g += d[i + 1] * wt; b += d[i + 2] * wt; w += wt;
+      r += pr * wt; g += pg * wt; b += pb * wt; w += wt;
     }
-    const hex = (n: number) => Math.round(n / w).toString(16).padStart(2, "0");
+    const hex = (n: number) => hex2(n / w);
     return `#${hex(r)}${hex(g)}${hex(b)}`;
   } catch {
     return undefined;

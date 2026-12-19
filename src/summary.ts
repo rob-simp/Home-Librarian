@@ -27,7 +27,7 @@ export function renderSummary(el: HTMLElement, plugin: BookShelfPlugin, state: S
     case "90": start = addDays(end, -89); break;
     case "365": start = addDays(end, -364); break;
     case "year": start = `${end.slice(0, 4)}-01-01`; break;
-    default: start = entries.length ? entries.map((e) => e.date).sort()[0] : end;
+    default: start = entries.length ? entries.map((e) => e.date).sort()[0] ?? end : end;
   }
   if (start > end) start = end;
   const days = daysBetween(start, end) + 1;

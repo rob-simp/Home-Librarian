@@ -1,3 +1,5 @@
+import { hex2 } from "./compat";
+
 export const hash = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 
 /** Black or white text, whichever reads better on the given #rrggbb background. */
@@ -12,7 +14,7 @@ export function hslToHex(h: number, s: number, l: number): string {
   const k = (n: number) => (n + h / 30) % 12;
   const a = s * Math.min(l, 1 - l);
   const f = (n: number) => Math.round(255 * (l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)))));
-  return "#" + [f(0), f(8), f(4)].map((x) => x.toString(16).padStart(2, "0")).join("");
+  return "#" + [f(0), f(8), f(4)].map((x) => hex2(x)).join("");
 }
 
 /** Mixes a colour toward black (amt < 0) or white (amt > 0). */
@@ -21,7 +23,7 @@ export function shade(hex: string, amt: number): string {
   const target = amt < 0 ? 0 : 255;
   const p = Math.abs(amt);
   const mix = (c: number) => Math.round(c + (target - c) * p);
-  return "#" + [n >> 16, (n >> 8) & 255, n & 255].map((c) => mix(c).toString(16).padStart(2, "0")).join("");
+  return "#" + [n >> 16, (n >> 8) & 255, n & 255].map((c) => hex2(mix(c))).join("");
 }
 
 /** The one colour used for a book's spine, cover fallback and the inside of its open page. */
@@ -33,7 +35,7 @@ export function bookColor(title: string, spineColor?: string): string {
 export function mix(a: string, b: string, p: number): string {
   const x = parseInt(a.slice(1), 16), y = parseInt(b.slice(1), 16);
   const ch = (sh: number) => Math.round(((x >> sh) & 255) * (1 - p) + ((y >> sh) & 255) * p);
-  return "#" + [ch(16), ch(8), ch(0)].map((c) => c.toString(16).padStart(2, "0")).join("");
+  return "#" + [ch(16), ch(8), ch(0)].map((c) => hex2(c)).join("");
 }
 
 export interface WoodDef {

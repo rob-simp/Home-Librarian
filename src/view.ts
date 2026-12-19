@@ -110,7 +110,7 @@ export class ShelfView extends ItemView {
 
   private setTab(t: "shelves" | "summary") {
     this.tab = t;
-    Object.entries(this.tabBtns).forEach(([k, b]) => b.toggleClass("is-active", k === t));
+    Object.keys(this.tabBtns).forEach((k) => this.tabBtns[k]?.toggleClass("is-active", k === t));
     this.shelvesEl.toggleClass("is-hidden", t !== "shelves");
     this.summaryEl.toggleClass("is-hidden", t !== "summary");
     if (t === "summary") this.renderSummaryTab();
@@ -198,7 +198,7 @@ export class ShelfView extends ItemView {
       b.toggleClass("is-active", s.viewMode === m);
       b.addEventListener("click", () => {
         s.viewMode = m;
-        Object.entries(this.modeBtns).forEach(([k, btn]) => btn.toggleClass("is-active", k === m));
+        Object.keys(this.modeBtns).forEach((k) => this.modeBtns[k]?.toggleClass("is-active", k === m));
         this.plugin.saveSettingsSoon();
         this.applyLook();
         this.renderCases();
@@ -228,13 +228,17 @@ export class ShelfView extends ItemView {
 
     const style = this.panelEl.createDiv({ cls: "bs-cust-col" });
     style.createDiv({ cls: "bs-cust-title", text: "Style" });
+    // Wood presets in alphabetical order, with the custom color last.
+    const woodName = (k: string) => WOODS[k]?.name ?? k;
+    const woodOptions: Record<string, string> = {};
+    Object.keys(WOODS)
+      .sort((a, b) => woodName(a).localeCompare(woodName(b)))
+      .forEach((k) => (woodOptions[k] = woodName(k)));
+    woodOptions.custom = "Custom color";
     let colorRow: Setting;
     new Setting(style).setName("Wood").addDropdown((d) =>
       d
-        .addOptions({
-          ...Object.fromEntries(Object.entries(WOODS).sort((a, b) => a[1].name.localeCompare(b[1].name)).map(([k, w]) => [k, w.name])),
-          custom: "Custom color",
-        })
+        .addOptions(woodOptions)
         .setValue(s.theme)
         .onChange((v) => {
           s.theme = v as typeof s.theme;
@@ -445,7 +449,9 @@ export class ShelfView extends ItemView {
         break;
       }
       case "genre": {
-        const names = [...new Set(sorted.flatMap((b) => (b.genre ? [b.genre] : [])))].sort((a, b) => a.localeCompare(b));
+        const found = new Set<string>();
+        sorted.forEach((b) => b.genre && found.add(b.genre));
+        const names = Array.from(found).sort((a, b) => a.localeCompare(b));
         for (const name of names) out.push({ id: `genre:${name}`, title: name, kind: "genre", value: name, books: sorted.filter((b) => b.genre === name) });
         const none = sorted.filter((b) => !b.genre);
         if (none.length) out.push({ id: "genre:", title: "Unsorted", kind: "genre", value: "", books: none });
@@ -634,14 +640,18 @@ export class ShelfView extends ItemView {
     const chance = n <= 8 ? 4 : n <= 16 ? 6 : 9; // out of 12
     const piles: Book[][] = [];
     for (let i = 0; i < n; ) {
-      const h = hash(books[i].file.path);
+      const lead = books[i];
+      if (!lead) break;
+      const h = hash(lead.file.path);
       const size = n >= 3 && h % 12 < chance ? Math.min(2 + ((h >> 5) % (cap - 1)), n - i) : 1;
       piles.push(books.slice(i, i + size));
       i += size;
     }
 
     piles.forEach((pile) => {
-      const h = hash(pile[0].file.path);
+      const lead = pile[0];
+      if (!lead) return;
+      const h = hash(lead.file.path);
       const el = top.createDiv({ cls: "bs-pile" });
       el.setCssProps({ "--n": String(pile.length), "--rot": `${(((h % 2001) / 1000 - 1) * amp).toFixed(2)}deg` });
       el.setCssStyles({
@@ -779,8 +789,8 @@ export class ShelfView extends ItemView {
     } else {
       orders = list.map((b) => b.order as number);
     }
-    const prev = idx > 0 ? orders[idx - 1] : (orders[0] ?? 2000) - 2000;
-    const next = idx < orders.length ? orders[idx] : prev + 2000;
+    const prev = idx > 0 ? orders[idx - 1] ?? 0 : (orders[0] ?? 2000) - 2000;
+    const next = idx < orders.length ? orders[idx] ?? prev + 2000 : prev + 2000;
     await st.updateBook(moved.file, { order: (prev + next) / 2 });
 
     if (this.s.sortBy !== "manual") {

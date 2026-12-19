@@ -3,12 +3,21 @@ function detectDelimiter(text: string): string {
   const counts: Record<string, number> = { ",": 0, ";": 0, "\t": 0 };
   let inQ = false;
   for (let i = 0; i < text.length; i++) {
-    const ch = text[i];
+    const ch = text.charAt(i);
     if (ch === '"') inQ = !inQ;
     else if (!inQ && (ch === "\n" || ch === "\r")) break;
-    else if (!inQ && ch in counts) counts[ch]++;
+    else if (!inQ && ch in counts) counts[ch] = (counts[ch] ?? 0) + 1;
   }
-  return Object.entries(counts).sort((a, b) => b[1] - a[1])[0][1] > 0 ? Object.entries(counts).sort((a, b) => b[1] - a[1])[0][0] : ",";
+  let best = ",";
+  let bestCount = 0;
+  for (const d of [",", ";", "\t"]) {
+    const n = counts[d] ?? 0;
+    if (n > bestCount) {
+      best = d;
+      bestCount = n;
+    }
+  }
+  return best;
 }
 
 /**
@@ -24,7 +33,7 @@ export function parseCSV(input: string): string[][] {
   let inQ = false;
 
   for (let i = 0; i < text.length; i++) {
-    const ch = text[i];
+    const ch = text.charAt(i);
     if (inQ) {
       if (ch === '"') {
         if (text[i + 1] === '"') {

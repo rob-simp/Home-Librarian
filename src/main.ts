@@ -84,7 +84,9 @@ export default class BookShelfPlugin extends Plugin {
 
   /** Main genres currently in use, A to Z. */
   allGenres(): string[] {
-    return [...new Set(this.store.list().flatMap((b) => (b.genre ? [b.genre] : [])))].sort((a, b) => a.localeCompare(b));
+    const genres = new Set<string>();
+    this.store.list().forEach((b) => b.genre && genres.add(b.genre));
+    return Array.from(genres).sort((a, b) => a.localeCompare(b));
   }
 
   addShelfName(name: string) {

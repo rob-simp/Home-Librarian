@@ -101,7 +101,7 @@ function stripHtml(s?: string): string | undefined {
 
 function cleanBio(s?: string): string | undefined {
   if (!s) return undefined;
-  let t = s.replace(/\r/g, "").split(/\n-{3,}|\n\[\d+\]:/)[0];
+  let t = s.replace(/\r/g, "").split(/\n-{3,}|\n\[\d+\]:/)[0] ?? "";
   t = t.replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/\[([^\]]+)\]\[\d+\]/g, "$1").replace(/\(\s*\)/g, "").replace(/\*+/g, "").trim();
   if (!t) return undefined;
   return t.length > 1800 ? t.slice(0, 1800).replace(/\s+\S*$/, "") + "…" : t;
@@ -168,7 +168,8 @@ export async function googleBooks(q: string, mode: Mode, key?: string): Promise<
       const ids = v.industryIdentifiers ?? [];
       const isbn = (ids.find((i) => i.type === "ISBN_13") ?? ids.find((i) => i.type === "ISBN_10"))?.identifier;
       const thumb = v.imageLinks?.thumbnail ?? v.imageLinks?.smallThumbnail;
-      const cats = (v.categories ?? []).flatMap((c) => c.split("/"));
+      const cats: string[] = [];
+      (v.categories ?? []).forEach((c) => cats.push(...c.split("/")));
       return {
         title: v.title,
         subtitle: v.subtitle,

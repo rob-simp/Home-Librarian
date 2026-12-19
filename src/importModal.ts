@@ -81,7 +81,7 @@ export class ImportModal extends Modal {
       return;
     }
     this.fileName = file.name;
-    this.headers = rows[0].map((h) => h.trim());
+    this.headers = (rows[0] ?? []).map((h) => h.trim());
     this.rows = rows.slice(1);
     const d = detect(this.headers);
     this.goodreads = d.goodreads;
