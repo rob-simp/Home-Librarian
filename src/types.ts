@@ -16,7 +16,7 @@ export type Spacing = "tight" | "normal" | "loose";
 
 /** Maps current and legacy (v0.0.1) values onto the three statuses. */
 export function normalizeStatus(v: unknown): Status {
-  const s = String(v ?? "").trim().toLowerCase();
+  const s = typeof v === "string" ? v.trim().toLowerCase() : "";
   if (s === "read" || s === "finished" || s === "done") return "Read";
   if (s === "reading" || s === "currently reading" || s === "in progress") return "Currently Reading";
   return "To Be Read"; // "want", "to be read", or anything unrecognised

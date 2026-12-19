@@ -166,7 +166,7 @@ export class BookModal extends Modal {
   private liveSource(): HTMLElement | null {
     const path = `[data-path="${CSS.escape(this.file.path)}"]`;
     const keyed = this.sourceKey ? `[data-case="${CSS.escape(this.sourceKey)}"]` : "";
-    return document.querySelector<HTMLElement>(`.bs-root ${path}${keyed}`) ?? document.querySelector<HTMLElement>(`.bs-root ${path}`);
+    return activeDocument.querySelector<HTMLElement>(`.bs-root ${path}${keyed}`) ?? activeDocument.querySelector<HTMLElement>(`.bs-root ${path}`);
   }
 
   // ---------------------------------------------------------------- rendering
@@ -399,7 +399,7 @@ export class BookModal extends Modal {
     const cur = b.currentPage ?? 0;
     const pct = b.pages ? Math.min(100, Math.round((cur / b.pages) * 100)) : 0;
     const bar = prog.createDiv({ cls: "bs-bar" });
-    bar.createSpan().setCssStyles({ width: `${pct}%` });
+    bar.createSpan().setCssProps({ "--bs-fill": `${pct}%` });
     prog.createDiv({
       cls: "bs-progress-text",
       text: b.pages ? `Page ${cur} of ${b.pages} (${pct}%)` : cur ? `On page ${cur}. Add the total page count to see a progress bar.` : "Add the total page count to track progress.",

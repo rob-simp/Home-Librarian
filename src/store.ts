@@ -151,7 +151,7 @@ export class BookStore {
     ];
     const yaml = fm
       .filter(([, v]) => v !== undefined && v !== "")
-      .map(([k, v]) => `${k}: ${typeof v === "string" || Array.isArray(v) ? yq(v) : v}`)
+      .map(([k, v]) => `${k}: ${yq(v)}`) // JSON is valid YAML: strings are quoted, numbers and booleans stay bare
       .join("\n");
 
     const body = [saved ? `![[${saved.path}|200]]\n` : "", extra.review ? `## Review\n${extra.review}\n` : "", "## Notes\n"].join("\n");

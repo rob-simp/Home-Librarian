@@ -1,9 +1,8 @@
-import tseslint from "typescript-eslint";
 import obsidianmd from "eslint-plugin-obsidianmd";
 import globals from "globals";
-import { globalIgnores } from "eslint/config";
+import { defineConfig, globalIgnores } from "eslint/config";
 
-export default tseslint.config(
+export default defineConfig([
   {
     languageOptions: {
       globals: {
@@ -11,7 +10,7 @@ export default tseslint.config(
       },
       parserOptions: {
         projectService: {
-          allowDefaultProject: ["eslint.config.js", "manifest.json"],
+          allowDefaultProject: ["eslint.config.mts", "eslint.config.js", "manifest.json"],
         },
         tsconfigRootDir: import.meta.dirname,
         extraFileExtensions: [".json"],
@@ -24,8 +23,9 @@ export default tseslint.config(
     "dist",
     "esbuild.config.mjs",
     "eslint.config.js",
+    "eslint.config.mts",
     "version-bump.mjs",
     "versions.json",
     "main.js",
   ]),
-);
+]);

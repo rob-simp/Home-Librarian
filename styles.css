@@ -290,7 +290,7 @@
 
 .bs-progress { margin-top: auto; padding-top: 6px; }
 .bs-bar { height: 10px; border-radius: 99px; overflow: hidden; background: color-mix(in srgb, var(--text-normal) 11%, transparent); }
-.bs-bar span { display: block; height: 100%; border-radius: 99px; background: var(--bk); transition: width .6s ease; min-width: 0; }
+.bs-bar span { display: block; width: var(--bs-fill, 0%); height: 100%; border-radius: 99px; background: var(--bk); transition: width .6s ease; min-width: 0; }
 .bs-progress-text { margin-top: 6px; font-size: var(--font-ui-smaller); color: var(--text-muted); }
 .bs-log { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
 .bs-log-input { width: 110px; flex: 0 0 auto; }

@@ -241,7 +241,7 @@ export class ImportModal extends Modal {
       this.dup,
       today(),
       (d, t) => {
-        fill.setCssStyles({ width: `${t ? (d / t) * 100 : 100}%` });
+        fill.setCssProps({ "--bs-fill": `${t ? (d / t) * 100 : 100}%` });
         label.setText(`${d} of ${t}`);
       },
       () => this.stop
@@ -345,14 +345,14 @@ export class FetchCoversModal extends Modal {
     for (const t of targets) {
       if (this.stop) break;
       status.setText(`Looking up "${t.title}"…`);
-      fill.setCssStyles({ width: `${(i / targets.length) * 100}%` });
+      fill.setCssProps({ "--bs-fill": `${(i / targets.length) * 100}%` });
       tally.setText(`${i} of ${targets.length} · covers found: ${found}`);
       if (await this.fetchOne(t)) found++;
       i++;
       await sleep(450); // be gentle with the lookup services
     }
 
-    fill.setCssStyles({ width: "100%" });
+    fill.setCssProps({ "--bs-fill": "100%" });
     status.setText(this.stop ? "Stopped." : "Done.");
     tally.setText(`Found covers for ${found} of ${i} book${i === 1 ? "" : "s"}. For the rest, right-click a book and choose Change cover.`);
     stopBtn.setText("Close");
