@@ -1,17 +1,21 @@
 {
-  "name": "obsidian-book-shelf",
-  "version": "0.0.9",
+  "name": "Home Library",
+  "version": "1.0.4",
   "private": true,
   "main": "main.js",
   "scripts": {
     "dev": "node esbuild.config.mjs",
-    "build": "tsc -noEmit -skipLibCheck && node esbuild.config.mjs production"
+	"build": "tsc -noEmit -skipLibCheck && node esbuild.config.mjs production",
+	"lint": "eslint ."
   },
   "devDependencies": {
-    "@types/node": "^20.0.0",
+	"@eslint/js": "^9.0.0",
+	"@types/node": "^20.0.0",
+	"eslint": "^9.0.0",
     "esbuild": "^0.21.0",
     "obsidian": "latest",
     "tslib": "^2.6.0",
-    "typescript": "^5.4.0"
+	"typescript": "^5.4.0",
+	"typescript-eslint": "^8.0.0"
   }
 }
