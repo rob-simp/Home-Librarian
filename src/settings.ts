@@ -1,5 +1,4 @@
 import { App, PluginSettingTab, Setting } from "obsidian";
-import type { SettingDefinitionItem } from "obsidian";
 import type BookShelfPlugin from "./main";
 import type { Provider } from "./types";
 import { DEFAULT_SETTINGS } from "./types";
@@ -20,24 +19,28 @@ export class BookShelfSettingTab extends PluginSettingTab {
     super(app, plugin);
   }
 
-  /** Obsidian 1.13 and later render the tab from this, and index it for the settings search. */
-  getSettingDefinitions(): SettingDefinitionItem[] {
+  /**
+   * Obsidian 1.13 and later render the tab from this, and index it for the settings search.
+   * The literal types ("text" as const) let it match Obsidian's types when they have this API,
+   * and it still compiles when an older copy of the types is installed.
+   */
+  getSettingDefinitions() {
     return [
       {
         ...COPY.folder,
-        control: { type: "text", key: "folder", placeholder: DEFAULT_SETTINGS.folder, validate: notEmpty("Enter a folder name.") },
+        control: { type: "text" as const, key: "folder", placeholder: DEFAULT_SETTINGS.folder, validate: notEmpty("Enter a folder name.") },
       },
       {
         ...COPY.coverFolder,
-        control: { type: "text", key: "coverFolder", placeholder: DEFAULT_SETTINGS.coverFolder, validate: notEmpty("Enter a folder name.") },
+        control: { type: "text" as const, key: "coverFolder", placeholder: DEFAULT_SETTINGS.coverFolder, validate: notEmpty("Enter a folder name.") },
       },
       {
         ...COPY.provider,
-        control: { type: "dropdown", key: "provider", defaultValue: DEFAULT_SETTINGS.provider, options: PROVIDERS },
+        control: { type: "dropdown" as const, key: "provider", defaultValue: DEFAULT_SETTINGS.provider, options: PROVIDERS },
       },
       {
         ...COPY.googleApiKey,
-        control: { type: "text", key: "googleApiKey" },
+        control: { type: "text" as const, key: "googleApiKey" },
       },
     ];
   }
